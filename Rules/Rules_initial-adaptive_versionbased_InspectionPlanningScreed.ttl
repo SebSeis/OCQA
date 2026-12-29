@@ -1,0 +1,899 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix ocqa: <https://w3id.org/ocqa#> .
+@prefix ocqa-rule: <https://w3id.org/ocqa/rule#> .
+@prefix ocqa-screed: <https://w3id.org/ocqa-screed#> .
+@prefix ocqa-screed-rule: <https://w3id.org/ocqa-screed-rule#> .
+@prefix ocqa-reg: <https://w3id.org/ocqa/regulation#> .
+@prefix dica: <https://w3id.org/digitalconstruction/0.5/Agents#> .
+@prefix dice: <https://w3id.org/digitalconstruction/0.5/Entities#> .
+@prefix dicp: <https://w3id.org/digitalconstruction/0.5/Processes#> .
+@prefix dicv: <https://w3id.org/digitalconstruction/0.5/Variables#> .
+@prefix ex: <https://example.de/example#> .
+@prefix : <https://example.de/example#> .
+
+ocqa-rule:ScreedFlatnessInspectionRule
+    a ocqa-rule:Rule ;
+    a ocqa-rule:SpecificRule ;
+    a ocqa-rule:InspectionPlanningRule ;
+    ocqa-rule:hasRuleExplanation "This rule inferences the flatness inspection for screed objects in relation to screeding activities based on the perspective of general contractor Derichs and Konertz"@en ;
+    ocqa-rule:hasRuleBody ocqa-screed-rule:ScreedFlatnessInspectionShape ;
+    ocqa-rule:hasRuleCreator ocqa-rule:SebastianSeiss ;
+    ocqa-rule:hasRuleCreationTime "2025-10-12"^^xsd:date ;
+    ocqa-rule:hasVersion "0.1"^^xsd:string ;
+    ocqa-rule:isDefinedBy ocqa-reg:DIN18202 ;
+    ocqa-rule:hasInspectionPlanningTarget ocqa-screed:FlatnessInspection
+.
+
+ocqa-screed-rule:ScreedFlatnessInspectionShape
+    a sh:NodeShape ;
+    sh:description "Regeln können entsprechend des Projekts aktiviert oder deaktiviert werden."@de ;
+    sh:deactivated false ;
+    sh:description "Das Ziel einer Prüfung können alle Instanzen einer Klasse sein, wie zum Beispiel einer spezifischen Aktivität oder eines Bauteils."@de ;
+    sh:target ocqa-screed-rule:ScreedFlatnessInspectionTarget ;
+    sh:description "Regelabfolge entsprechend der Abbildung zur Darstellung des Prozess zur Planung eines initialen Prüfplans."@de ;
+    sh:rule ocqa-screed-rule:DetermineScreedFlatnessInspectionCharacteristic ;
+    sh:rule ocqa-screed-rule:DetermineScreedFlatnessInspection ;
+    sh:rule ocqa-screed-rule:DetermineScreedFlatnessInspectionTimeFrame ;
+    sh:rule ocqa-screed-rule:DetermineScreedFlatnessInspectionMethodAndEquipment ;
+    sh:rule ocqa-screed-rule:DetermineScreedInspectionInspector
+.
+
+ocqa-screed-rule:ScreedFlatnessInspectionTarget
+    a sh:SPARQLTarget ;
+    sh:select """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+
+        SELECT DISTINCT ?this
+        WHERE {
+            ?this a ocqa-screed:Screed .
+
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject ?this .
+
+            ?drying a ocqa-screed:DryingScreed ;
+                    dicp:hasObject ?this ;
+                    dice:precededBy ?screeding .
+
+            FILTER NOT EXISTS {
+                ?existingInspection a ocqa-screed:FlatnessInspection ;
+                                    ocqa:hasInspectionObject ?this .
+            }
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedFlatnessInspectionCharacteristic
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel fügt dem Objekt Estrich die Eigenschaft Ebenheit hinzu. Die Eigenschaft Ebenheit ist entsprechend der Anforderung nach DIN 18202 definiert."@de ;
+    sh:order 1 ;
+    sh:condition [
+        sh:description "Führe die Regel aus, wenn das Merkmal Ebenheit noch nicht für den Estrich existiert."@de ;
+        a sh:NodeShape ;
+        sh:property [
+            sh:path ocqa-screed:hasFlatness ;
+            sh:maxCount 0 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            $this ocqa-screed:hasFlatness ?flatness .
+            ?flatness a ocqa:Characteristic, ocqa:Flatness ;
+                      ocqa:hasAssignedCharacteristicValue ocqa-screed:AssignedScreedFlatnessCharacteristic .
+        }
+        WHERE {
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?flatness)
+        }
+    """ .
+
+ocqa-rule:GenerateUUIDIRI
+    a sh:SPARQLFunction ;
+    sh:description "Diese SPARQL Funktion erzeugt eine Instanz auf Basis einer zufällig erstellten IRI."@de ;
+    sh:returnType sh:IRI ;
+    sh:select """
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+
+        SELECT (
+            IRI(
+                CONCAT(
+                    "https://example.de/example#",
+                    REPLACE(STR(UUID()), "^urn:uuid:", "")
+                )
+            ) AS ?result
+        )
+        WHERE {
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedFlatnessInspection
+    a sh:SPARQLRule ;
+    sh:order 2 ;
+    sh:condition [
+        a sh:NodeShape ;
+        sh:description "Diese Regel erzeugt eine Ebenheitprüfung für das Estrichbauteil und mit diesem verbundenen Aktivitäten Estrich herstellen."@de ;
+        sh:property [
+            sh:description "Es muss genau eine Ebenheitseigenschaft bestehen."@de ;
+            sh:path ocqa-screed:hasFlatness ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+
+        CONSTRUCT {
+            ?inspection a ocqa-screed:FlatnessInspection ;
+                        ocqa:hasInspectionObject $this ;
+                        ocqa-screed:hasInspCharacteristic ?flatness .
+            ?screeding dicp:precedes ?inspection .
+        }
+        WHERE {
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject $this .
+
+            ?drying a ocqa-screed:DryingScreed ;
+                    dicp:hasObject $this ;
+                    dice:precededBy ?screeding .
+
+            $this ocqa-screed:hasFlatness ?flatness .
+
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?inspection)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedFlatnessInspectionTimeFrame
+    a sh:SPARQLRule ;
+    sh:order 3 ;
+    sh:description "Diese Regel erzeugt ein Zeitinterval mit dem frühesten und spätest möglichen Zeitpunkt einer Estrichprüfung auf Basis der Trochnungsperiode."@de ;
+    sh:construct """
+        PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dicv: <https://w3id.org/digitalconstruction/0.5/Variables#>
+
+        CONSTRUCT {
+            ?inspection dicp:occupiesTimeInterval _:interval .
+            _:interval a dice:TimeInterval ;
+                       ocqa:hasEarliestStart _:start ;
+                       ocqa:hasLatestEnd _:end .
+            _:start a dice:TimeInstant ;
+                    dicv:hasValue ?screedingAndThreeDays .
+            _:end a dice:TimeInstant ;
+                  dicv:hasValue ?earliestNextActivityStart .
+        }
+        WHERE {
+            {
+                SELECT ?inspection ?dryingStartValue (MIN(?nextActivityStart) AS ?earliestNextActivityStart)
+                WHERE {
+                    ?inspection a ocqa-screed:FlatnessInspection ;
+                                ocqa:hasInspectionObject $this .
+
+                    ?screeding a ocqa-screed:Screeding ;
+                               dicp:precedes ?inspection ;
+                               dicp:isSubActivityOf ?takt ;
+                               dicp:hasObject $this .
+
+                    ?dryingPeriod a ocqa-screed:DryingScreed ;
+                                  dice:precededBy ?screeding ;
+                                  dicp:isSubActivityOf ?takt ;
+                                  dicp:hasObject $this ;
+                                  dicp:occupiesTimeInterval/dice:hasStart/dicv:hasValue ?dryingStartValue .
+
+                    ?nextActivity dice:precededBy ?dryingPeriod ;
+                                  dicp:isSubActivityOf ?takt ;
+                                  dicp:occupiesTimeInterval/dice:hasStart/dicv:hasValue ?nextActivityStart .
+                }
+                GROUP BY ?inspection ?dryingStartValue
+            }
+
+            BIND(?dryingStartValue + "P7D"^^xsd:dayTimeDuration AS ?screedingAndThreeDays)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedFlatnessInspectionMethodAndEquipment
+    a sh:SPARQLRule ;
+    sh:order 4 ;
+    sh:description "Diese Regel verknüpft die Ebenheitsprüfung mit der vorgesehenen Prüfmethode und dem Prüfwerkzeug."@de ;
+    sh:deactivated false ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            ?inspection ocqa:hasInspectionProcedure ocqa-screed:FlatnessInspectionProcedure .
+            ?inspection ocqa:hasInspectionEquipment ocqa-screed:SpiritLevel ,
+                                                    ocqa-screed:WedgeGauge .
+        }
+        WHERE {
+            ?inspection a ocqa-screed:FlatnessInspection ;
+                        ocqa:hasInspectionObject $this .
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedInspectionInspector
+    a sh:SPARQLRule ;
+    sh:order 5 ;
+    sh:description "Diese Regel verknüpft die Ebenheitsprüfung mit der Person, die auf Seiten des GUs für die Estricharbeiten verantwortlich ist."@de ;
+    sh:deactivated false ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dica: <https://w3id.org/digitalconstruction/0.5/Agents#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+
+        CONSTRUCT {
+            ?inspector dica:isResponsibleFor ?inspection .
+        }
+        WHERE {
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject ?this .
+
+            ?inspection ocqa:hasInspectionObject ?this .
+
+            ?inspector dica:isResponsibleFor ?screeding .
+        }
+    """ .
+
+ocqa-rule:ScreedPerimeterInsulationStripInspectionRule
+    a ocqa-rule:Rule ;
+    a ocqa-rule:SpecificRule ;
+    a ocqa-rule:InspectionPlanningRule ;
+    ocqa-rule:hasRuleExplanation "This rule infers the inspection of the perimeter insulation strip for screed before the related screeding activity starts."@en ;
+    ocqa-rule:hasRuleBody ocqa-screed-rule:ScreedPerimeterInsulationStripInspectionShape ;
+    ocqa-rule:hasRuleCreator ocqa-rule:SebastianSeiss ;
+    ocqa-rule:hasRuleCreationTime "2025-10-12"^^xsd:date ;
+    ocqa-rule:hasVersion "0.1"^^xsd:string ;
+    ocqa-rule:hasInspectionPlanningTarget ocqa-screed:Screed
+.
+
+ocqa-screed-rule:ScreedPerimeterInsulationStripInspectionShape
+    a sh:NodeShape ;
+    sh:description "Regeln können entsprechend des Projekts aktiviert oder deaktiviert werden."@de ;
+    sh:deactivated false ;
+    sh:description "Das Ziel der Prüfung sind alle Instanzen eines Randdämmstreifens im Zusammenhang mit Estricharbeiten."@de ;
+    sh:target ocqa-screed-rule:ScreedPerimeterInsulationStripInspectionTarget ;
+    sh:description "Regelabfolge zur Planung einer Prüfung des Randdämmstreifens vor Beginn der Estricharbeiten."@de ;
+    sh:rule ocqa-screed-rule:DeterminePerimeterInsulationStripInspectionCharacteristic ;
+    sh:rule ocqa-screed-rule:DeterminePerimeterInsulationStripInspection ;
+    sh:rule ocqa-screed-rule:DeterminePerimeterInsulationStripInspectionTimeFrame ;
+    sh:rule ocqa-screed-rule:DeterminePerimeterInsulationStripInspectionMethodAndEquipment ;
+    sh:rule ocqa-screed-rule:DetermineScreedInspectionInspector
+.
+
+ocqa-screed-rule:ScreedPerimeterInsulationStripInspectionTarget
+    a sh:SPARQLTarget ;
+    sh:select """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+
+        SELECT DISTINCT ?this
+        WHERE {
+            ?this a ocqa-screed:Screed .
+
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject ?this .
+
+            FILTER NOT EXISTS {
+                ?existingInspection a ocqa-screed:PerimeterInsulationStripInspection ;
+                                    ocqa:hasInspectionObject ?this .
+            }
+        }
+    """ .
+
+ocqa-screed-rule:DeterminePerimeterInsulationStripInspectionCharacteristic
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel fügt dem Randdämmstreifen die Eigenschaft der fachgerechten Installation hinzu."@de ;
+    sh:order 1 ;
+    sh:condition [
+        sh:description "Führe die Regel aus, wenn die Eigenschaft zur Installation des Randdämmstreifens noch nicht existiert."@de ;
+        a sh:NodeShape ;
+        sh:property [
+            sh:path ocqa-screed:hasPerimeterInsulationStripInstallation ;
+            sh:maxCount 0 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            $this ocqa-screed:hasPerimeterInsulationStripInstallation ?installation .
+            ?installation a ocqa:Characteristic ;
+                          ocqa:hasAssignedCharacteristicValue ocqa-screed:PerimeterInsulationStripInstallationCharacteristic .
+        }
+        WHERE {
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?installation)
+        }
+    """ .
+
+ocqa-screed-rule:DeterminePerimeterInsulationStripInspection
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel erzeugt eine Prüfung des Randdämmstreifens vor der zugehörigen Aktivität Estrichherstellen."@de ;
+    sh:order 2 ;
+    sh:condition [
+        a sh:NodeShape ;
+        sh:property [
+            sh:description "Es muss genau eine Eigenschaft zur Installation des Randdämmstreifens bestehen."@de ;
+            sh:path ocqa-screed:hasPerimeterInsulationStripInstallation ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+        ] ;
+        sh:property [
+            sh:description "Es muss mindestens eine Aktivität Estrichherstellen bestehen."@de ;
+            sh:path [ sh:inversePath dicp:hasObject ] ;
+            sh:qualifiedValueShape [
+                sh:class ocqa-screed:Screeding
+            ] ;
+            sh:qualifiedMinCount 1 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+
+        CONSTRUCT {
+            ?inspection a ocqa-screed:PerimeterInsulationStripInspection ;
+                        ocqa:hasInspectionObject $this ;
+                        ocqa-screed:hasInspCharacteristic ?installationChar .
+            ?inspection dicp:precedes ?screeding .
+        }
+        WHERE {
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject $this .
+
+            $this ocqa-screed:hasPerimeterInsulationStripInstallation ?installationChar .
+
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?inspection)
+        }
+    """ .
+
+ocqa-screed-rule:DeterminePerimeterInsulationStripInspectionTimeFrame
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel erzeugt ein Zeitintervall für die Prüfung des Randdämmstreifens direkt vor dem Beginn der Estricharbeiten."@de ;
+    sh:order 3 ;
+    sh:construct """
+        PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dicv: <https://w3id.org/digitalconstruction/0.5/Variables#>
+
+        CONSTRUCT {
+            ?inspection dicp:occupiesTimeInterval _:interval .
+            _:interval a dice:TimeInterval ;
+                       ocqa:hasEarliestStart _:start ;
+                       ocqa:hasLatestEnd _:end .
+            _:start a dice:TimeInstant ;
+                    dicv:hasValue ?oneDayBeforeScreeding .
+            _:end a dice:TimeInstant ;
+                  dicv:hasValue ?startValue .
+        }
+        WHERE {
+            ?inspection a ocqa-screed:PerimeterInsulationStripInspection ;
+                        dicp:precedes ?screeding ;
+                        ocqa:hasInspectionObject $this .
+
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject $this ;
+                       dicp:occupiesTimeInterval/dice:hasStart/dicv:hasValue ?startValue .
+
+            BIND(?startValue - "P1D"^^xsd:dayTimeDuration AS ?oneDayBeforeScreeding)
+        }
+    """ .
+
+ocqa-screed-rule:DeterminePerimeterInsulationStripInspectionMethodAndEquipment
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel verknüpft die Prüfung des Randdämmstreifens mit der vorgesehenen Prüfmethode und dem Prüfwerkzeug."@de ;
+    sh:condition [
+        a sh:NodeShape ;
+        sh:property [
+            sh:description "Es muss mindestens eine Randdämmstreifenprüfung für das Estrichbauteil existieren."@de ;
+            sh:path [ sh:inversePath ocqa:hasInspectionObject ] ;
+            sh:qualifiedValueShape [
+                sh:class ocqa-screed:PerimeterInsulationStripInspection
+            ] ;
+            sh:qualifiedMinCount 1 ;
+        ] ;
+    ] ;
+    sh:order 4 ;
+    sh:deactivated false ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            ?inspection ocqa:hasInspectionProcedure ocqa-screed:PerimeterInsulationStripInspectionProcedure .
+            ?inspection ocqa:hasInspectionEquipment ocqa-screed:MeasuringTape .
+        }
+        WHERE {
+            ?inspection a ocqa-screed:PerimeterInsulationStripInspection ;
+                        ocqa:hasInspectionObject $this .
+        }
+    """ .
+
+ocqa-rule:ScreedHeightInspectionRule
+    a ocqa-rule:Rule ;
+    a ocqa-rule:SpecificRule ;
+    a ocqa-rule:InspectionPlanningRule ;
+    ocqa-rule:hasRuleExplanation "This rule infers the height inspection for screed objects during the related screeding activity."@en ;
+    ocqa-rule:hasRuleBody ocqa-screed-rule:ScreedHeightInspectionShape ;
+    ocqa-rule:hasRuleCreator ocqa-rule:SebastianSeiss ;
+    ocqa-rule:hasRuleCreationTime "2025-10-12"^^xsd:date ;
+    ocqa-rule:hasVersion "0.1"^^xsd:string ;
+    ocqa-rule:isDefinedBy ocqa-reg:DIN18202 ;
+    ocqa-rule:hasInspectionPlanningTarget ocqa-screed:FinishedHeightInspection
+.
+
+ocqa-screed-rule:ScreedHeightInspectionShape
+    a sh:NodeShape ;
+    sh:description "Regeln können entsprechend des Projekts aktiviert oder deaktiviert werden."@de ;
+    sh:deactivated false ;
+    sh:description "Das Ziel der Prüfung sind alle Instanzen eines Estrichbauteils."@de ;
+    sh:target ocqa-screed-rule:ScreedHeightInspectionTarget ;
+    sh:description "Regelabfolge zur Planung einer Höhenprüfung während der Estrichherstellung."@de ;
+    sh:rule ocqa-screed-rule:DetermineScreedHeightInspectionCharacteristic ;
+    sh:rule ocqa-screed-rule:DetermineScreedHeightInspection ;
+    sh:rule ocqa-screed-rule:DetermineScreedHeightInspectionTimeFrame ;
+    sh:rule ocqa-screed-rule:DetermineScreedHeightInspectionMethodAndEquipment ;
+    sh:rule ocqa-screed-rule:DetermineScreedInspectionInspector
+.
+
+ocqa-screed-rule:ScreedHeightInspectionTarget
+    a sh:SPARQLTarget ;
+    sh:select """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+
+        SELECT DISTINCT ?this
+        WHERE {
+            ?this a ocqa-screed:Screed .
+
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject ?this .
+
+            FILTER NOT EXISTS {
+                ?existingInspection a ocqa-screed:FinishedHeightInspection ;
+                                    ocqa:hasInspectionObject ?this .
+            }
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedHeightInspectionCharacteristic
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel fügt dem Objekt Estrich die Eigenschaft Höhe hinzu. Die Eigenschaft beschreibt die Fertighöhe des Estrichs. Diese sollte bereits durch die BIM-Modellierung erfolgen oder muss manuell durch den Prüfer anhand des AssignedCharacteristic ergänzt werden."@de ;
+    sh:order 1 ;
+    sh:condition [
+        sh:description "Führe die Regel aus, wenn das Merkmal Estrichfertighöhe noch nicht für den Estrich existiert."@de ;
+        a sh:NodeShape ;
+        sh:property [
+            sh:path ocqa-screed:hasFinishedHeight ;
+            sh:maxCount 0 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            $this ocqa-screed:hasFinishedHeight ?height .
+            ?height a ocqa:Characteristic ;
+                    ocqa:hasAssignedCharacteristicValue ocqa-screed:ScreedHeightCharacteristic .
+        }
+        WHERE {
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?height)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedHeightInspection
+    a sh:SPARQLRule ;
+    sh:order 2 ;
+    sh:condition [
+        a sh:NodeShape ;
+        sh:description "Diese Regel erzeugt eine Höhenprüfung für das Estrichbauteil und die damit verbundene Aktivität Estrichherstellen."@de ;
+        sh:property [
+            sh:description "Es muss genau eine Höheneigenschaft bestehen."@de ;
+            sh:path ocqa-screed:hasFinishedHeight ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+
+        CONSTRUCT {
+            ?inspection a ocqa-screed:FinishedHeightInspection ;
+                        ocqa:hasInspectionObject $this ;
+                        ocqa-screed:hasInspCharacteristic ?heightChar .
+            ?screeding dicp:precedes ?inspection .
+        }
+        WHERE {
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject $this .
+
+            $this ocqa-screed:hasFinishedHeight ?heightChar .
+
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?inspection)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedHeightInspectionTimeFrame
+    a sh:SPARQLRule ;
+    sh:order 3 ;
+    sh:description "Diese Regel erzeugt ein Zeitintervall für die Höhenprüfung während des Zeitraums der Estrichherstellung."@de ;
+    sh:construct """
+        PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dicv: <https://w3id.org/digitalconstruction/0.5/Variables#>
+
+        CONSTRUCT {
+            ?inspection dicp:occupiesTimeInterval _:interval .
+            _:interval a dice:TimeInterval ;
+                       ocqa:hasEarliestStart _:start ;
+                       ocqa:hasLatestEnd _:end .
+            _:start a dice:TimeInstant ;
+                    dicv:hasValue ?screedingAndThreeDays .
+            _:end a dice:TimeInstant ;
+                  dicv:hasValue ?dryingEndValue .
+        }
+        WHERE {
+            ?inspection a ocqa-screed:FinishedHeightInspection ;
+                        ocqa:hasInspectionObject $this .
+
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:precedes ?inspection ;
+                       dicp:hasObject $this ;
+                       dicp:occupiesTimeInterval/dice:hasEnd/dicv:hasValue ?startValue .
+
+            ?dryingPeriod a ocqa-screed:DryingScreed ;
+                          dice:precededBy ?screeding ;
+                          dicp:occupiesTimeInterval/dice:hasEnd/dicv:hasValue ?dryingEndValue .
+
+            BIND(?startValue + "P7D"^^xsd:dayTimeDuration AS ?screedingAndThreeDays)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedHeightInspectionMethodAndEquipment
+    a sh:SPARQLRule ;
+    sh:order 4 ;
+    sh:description "Diese Regel verknüpft die Höhenprüfung mit der vorgesehenen Prüfmethode und den Prüfwerkzeugen. Die Prüfmethode umfasst das Anlegen eines Messrasters, das Einstellen der Schlauchwaage auf den Meterriss, das Messen mit Zollstock und Schlauchwaage im 90 Grad Winkel, die gesonderte Einmessung von Gefällestrecken sowie den Vergleich der Messwerte mit DIN 18202."@de ;
+    sh:deactivated false ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            ?inspection ocqa:hasInspectionProcedure ocqa-screed:FinishedHeightInspectionProcedure .
+            ?inspection ocqa:hasInspectionEquipment ocqa-screed:WaterLevel ,
+                                                    ocqa-screed:FoldingRule .
+        }
+        WHERE {
+            ?inspection a ocqa-screed:FinishedHeightInspection ;
+                        ocqa:hasInspectionObject $this .
+        }
+    """ .
+
+ocqa-rule:ScreedMoistureInspectionRule
+    a ocqa-rule:Rule ;
+    a ocqa-rule:SpecificRule ;
+    a ocqa-rule:InspectionPlanningRule ;
+    ocqa-rule:hasRuleExplanation "This rule infers a moisture inspection for screed objects after drying and a preparation task before screeding to define the moisture test points."@en ;
+    ocqa-rule:hasRuleBody ocqa-screed-rule:ScreedMoistureInspectionShape ;
+    ocqa-rule:hasRuleCreator ocqa-rule:SebastianSeiss ;
+    ocqa-rule:hasRuleCreationTime "2025-10-12"^^xsd:date ;
+    ocqa-rule:hasVersion "0.1"^^xsd:string ;
+    ocqa-rule:hasInspectionPlanningTarget ocqa-screed:MoistureInspection
+.
+
+ocqa-screed-rule:ScreedMoistureInspectionShape
+    a sh:NodeShape ;
+    sh:description "Regeln können entsprechend des Projekts aktiviert oder deaktiviert werden."@de ;
+    sh:deactivated false ;
+    sh:description "Das Ziel der Prüfung sind alle Instanzen eines Estrichbauteils."@de ;
+    sh:target ocqa-screed-rule:ScreedMoistureInspectionTarget ;
+    sh:description "Regelabfolge zur Planung einer Feuchteprüfung für Estrich inklusive Voraufgabe zur Markierung der Prüfstellen."@de ;
+    sh:rule ocqa-screed-rule:DetermineScreedMoistureInspectionCharacteristic ;
+    sh:rule ocqa-screed-rule:DetermineScreedMoistureInspectionPointMarkingTask ;
+    sh:rule ocqa-screed-rule:DetermineScreedMoistureInspectionPointMarkingTaskTimeFrame ;
+    sh:rule ocqa-screed-rule:DetermineScreedMoistureInspection ;
+    sh:rule ocqa-screed-rule:DetermineScreedMoistureInspectionTimeFrameFromDryingMethod ;
+    sh:rule ocqa-screed-rule:DetermineScreedMoistureInspectionMethodAndEquipment ;
+    sh:rule ocqa-screed-rule:DetermineScreedInspectionInspector
+.
+
+ocqa-screed-rule:ScreedMoistureInspectionTarget
+    a sh:SPARQLTarget ;
+    sh:select """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+
+        SELECT DISTINCT ?this
+        WHERE {
+            ?this a ocqa-screed:Screed .
+
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject ?this .
+
+            ?drying a ocqa-screed:DryingScreed ;
+                    dicp:hasObject ?this ;
+                    dice:precededBy ?screeding .
+
+            FILTER NOT EXISTS {
+                ?existingTask a ocqa-screed:MoistureInspectionPointMarkingTask ;
+                              ocqa:hasInspectionObject ?this ;
+                              dicp:precedes ?screeding .
+            }
+
+            FILTER NOT EXISTS {
+                ?existingInspection a ocqa-screed:MoistureInspection ;
+                                    ocqa:hasInspectionObject ?this .
+            }
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedMoistureInspectionCharacteristic
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel fügt dem Objekt Estrich die Eigenschaft Feuchte hinzu."@de ;
+    sh:order 1 ;
+    sh:condition [
+        sh:description "Führe die Regel aus, wenn das Merkmal Feuchte noch nicht für den Estrich existiert."@de ;
+        a sh:NodeShape ;
+        sh:property [
+            sh:path ocqa-screed:hasMoisture ;
+            sh:maxCount 0 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            $this ocqa-screed:hasMoisture ?moisture .
+            ?moisture a ocqa:Characteristic ;
+                      ocqa:hasAssignedCharacteristicValue ocqa-screed:ScreedMoistureCharacteristic .
+        }
+        WHERE {
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?moisture)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedMoistureInspectionPointMarkingTask
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel erzeugt eine vorbereitende Aufgabe zur Markierung der Prüfstellen für die spätere Feuchteprüfung vor Beginn der Estricharbeiten."@de ;
+    sh:order 2 ;
+    sh:condition [
+        a sh:NodeShape ;
+        sh:description "Diese Regel erzeugt eine Ebenheitprüfung für das Estrichbauteil und mit diesem verbundenen Aktivitäten Estrich herstellen."@de ;
+        sh:property [
+            sh:description "Es muss genau eine Ebenheitseigenschaft bestehen."@de ;
+            sh:path ocqa-screed:hasMoisture ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+        ] ;
+        sh:property [
+            sh:description "Es muss mindestens eine Aktivität Estrichherstellen mit Referenz zu einem Estrichbauteil bestehen, auf die mindestens eine Aktivität Trocknung des Estrich folgt."@de ;
+            sh:path [ sh:inversePath dicp:hasObject ] ;
+            sh:qualifiedValueShape [
+                sh:class ocqa-screed:Screeding ;
+                sh:property [
+                    sh:path [ sh:inversePath dice:precededBy ] ;
+                    sh:qualifiedValueShape [
+                        sh:class ocqa-screed:DryingScreed
+                    ] ;
+                    sh:qualifiedMinCount 1 ;
+                ] ;
+            ] ;
+            sh:qualifiedMinCount 1 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+
+        CONSTRUCT {
+            ?task a ocqa-screed:MoistureInspectionPointMarkingTask ;
+                  ocqa:hasInspectionObject $this .
+            ?task dicp:precedes ?screeding .
+        }
+        WHERE {
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject $this .
+
+            ?drying a ocqa-screed:DryingScreed ;
+                    dicp:hasObject $this ;
+                    dice:precededBy ?screeding .
+
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?task)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedMoistureInspectionPointMarkingTaskTimeFrame
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel erzeugt ein Zeitintervall für die vorbereitende Markierung der Prüfstellen vor Beginn der Estrichherstellung."@de ;
+    sh:order 3 ;
+    sh:construct """
+        PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dicv: <https://w3id.org/digitalconstruction/0.5/Variables#>
+
+        CONSTRUCT {
+            ?task dicp:occupiesTimeInterval _:interval .
+            _:interval a dice:TimeInterval ;
+                       ocqa:hasEarliestStart _:start ;
+                       ocqa:hasLatestEnd _:end .
+            _:start a dice:TimeInstant ;
+                    dicv:hasValue ?oneDayBeforeScreeding .
+            _:end a dice:TimeInstant ;
+                  dicv:hasValue ?startValue .
+        }
+        WHERE {
+            ?task a ocqa-screed:MoistureInspectionPointMarkingTask ;
+                  ocqa:hasInspectionObject $this ;
+                  dicp:precedes ?screeding .
+
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject $this ;
+                       dicp:occupiesTimeInterval/dice:hasStart/dicv:hasValue ?startValue .
+
+            BIND(?startValue - "P1D"^^xsd:dayTimeDuration AS ?oneDayBeforeScreeding)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedMoistureInspection
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel erzeugt eine Feuchteprüfung für das Estrichbauteil nach der Trocknungsphase."@de ;
+    sh:order 4 ;
+    sh:condition [
+        a sh:NodeShape ;
+        sh:property [
+            sh:description "Es muss genau eine Feuchteeigenschaft bestehen."@de ;
+            sh:path ocqa-screed:hasMoisture ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+        ] ;
+        sh:property [
+            sh:description "Es muss mindestens eine Aktivität zur Festlegung der Prüfstellen vorhanden sein."@de ;
+            sh:path [ sh:inversePath ocqa:hasInspectionObject ] ;
+            sh:qualifiedValueShape [
+                sh:class ocqa-screed:MoistureInspectionPointMarkingTask
+            ] ;
+            sh:qualifiedMinCount 1 ;
+        ] ;
+    ] ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-rule: <https://w3id.org/ocqa/rule#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+
+        CONSTRUCT {
+            ?inspection a ocqa-screed:MoistureInspection ;
+                        ocqa:hasInspectionObject $this ;
+                        ocqa-screed:hasInspCharacteristic ?moistureChar .
+            ?screeding dicp:precedes ?inspection .
+            ?markingTask dicp:precedes ?inspection .
+        }
+        WHERE {
+            ?screeding a ocqa-screed:Screeding ;
+                       dicp:hasObject $this .
+
+            ?dryingPeriod a ocqa-screed:DryingScreed ;
+                          dicp:hasObject $this ;
+                          dice:precededBy ?screeding .
+
+            $this ocqa-screed:hasMoisture ?moistureChar .
+
+            ?markingTask a ocqa-screed:MoistureInspectionPointMarkingTask ;
+                         ocqa:hasInspectionObject $this ;
+                         dicp:precedes ?screeding .
+
+            BIND(ocqa-rule:GenerateUUIDIRI() AS ?inspection)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedMoistureInspectionTimeFrameFromDryingMethod
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel erzeugt einen Prüfzeitpunkt für die Feuchteprüfung auf Basis der hinterlegten Trocknungsmethode."@de ;
+    sh:order 5 ;
+    sh:construct """
+        PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+        PREFIX dice: <https://w3id.org/digitalconstruction/0.5/Entities#>
+        PREFIX dicp: <https://w3id.org/digitalconstruction/0.5/Processes#>
+        PREFIX dicv: <https://w3id.org/digitalconstruction/0.5/Variables#>
+
+        CONSTRUCT {
+            ?inspection dicp:occupiesTimeInterval _:interval .
+            _:interval a dice:TimeInterval ;
+                       ocqa:hasEarliestStart _:start ;
+                       ocqa:hasLatestEnd _:end .
+            _:start a dice:TimeInstant ;
+                    dicv:hasValue ?inspectionDate .
+            _:end a dice:TimeInstant ;
+                  dicv:hasValue ?earliestNextActivityStart .
+        }
+        WHERE {
+            {
+                SELECT ?inspection ?endOfScreeding (MIN(?nextActivityStart) AS ?earliestNextActivityStart)
+                WHERE {
+                    ?inspection a ocqa-screed:MoistureInspection ;
+                                ocqa:hasInspectionObject $this .
+
+                    ?screeding a ocqa-screed:Screeding ;
+                               dicp:hasObject $this ;
+                               dicp:precedes ?inspection ;
+                               dicp:occupiesTimeInterval/dice:hasEnd/dicv:hasValue ?endOfScreeding .
+
+                    ?dryingPeriod a ocqa-screed:DryingScreed ;
+                                  dice:precededBy ?screeding ;
+                                  dicp:isSubActivityOf ?takt ;
+                                  dicp:hasObject $this .
+
+                    ?nextActivity dice:precededBy ?dryingPeriod ;
+                                  dicp:isSubActivityOf ?takt ;
+                                  dicp:occupiesTimeInterval/dice:hasStart/dicv:hasValue ?nextActivityStart .
+                }
+                GROUP BY ?inspection ?endOfScreeding
+            }
+
+            BIND(?endOfScreeding + "P21D"^^xsd:dayTimeDuration AS ?inspectionDate)
+        }
+    """ .
+
+ocqa-screed-rule:DetermineScreedMoistureInspectionMethodAndEquipment
+    a sh:SPARQLRule ;
+    sh:description "Diese Regel verknüpft die Feuchteprüfung mit der vorgesehenen Prüfmethode und dem Prüfwerkzeug."@de ;
+    sh:order 7 ;
+    sh:construct """
+        PREFIX ocqa: <https://w3id.org/ocqa#>
+        PREFIX ocqa-screed: <https://w3id.org/ocqa-screed#>
+
+        CONSTRUCT {
+            ?inspection ocqa:hasInspectionProcedure ocqa-screed:CalciumCarbideProcedure .
+            ?inspection ocqa:hasInspectionEquipment ocqa-screed:CalciumCarbideMeasuringInstrument .
+        }
+        WHERE {
+            ?inspection a ocqa-screed:MoistureInspection ;
+                        ocqa:hasInspectionObject $this .
+        }
+    """ .
