@@ -1,0 +1,201 @@
+{
+  "baseIRI": "https://example.de/ScreedBOQ_ExampleProject#",
+  "namespaces": {
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "xml": "http://www.w3.org/XML/1998/namespace",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "ocqa-contract": "https://w3id.org/ocqa/contract#",
+    "ex": "https://example.de/ScreedBOQ_ExampleProject#",
+    "ocqa-con": "https://w3id.org/ocqa/contract#",
+    "unit": "http://qudt.org/vocab/unit/"
+  },
+  "subjectMappings": [
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "ocqa-con",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasQuantity"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(\n  isBlank(cells[\"Menge\"].value),\n  null,\n  toNumber(cells[\"Menge\"].value.replace(\".\", \"\").replace(\",\", \".\"))\n)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "double"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "ocqa-con",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasUnit"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "unit",
+                "language": "prefix"
+              },
+              "valueSource": {
+                "columnName": "ME",
+                "source": "column"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "ocqa-con",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasShortText"
+            }
+          },
+          "values": [
+            {
+              "valueSource": {
+                "columnName": "Kurztext",
+                "source": "column"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "ocqa-con",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasLongText"
+            }
+          },
+          "values": [
+            {
+              "valueSource": {
+                "columnName": "Langtext",
+                "source": "column"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "ocqa-con",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "subItemOf"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(\n  cells[\"Pos\"].value.contains(\".\"),\n  \"https://example.de/ScreedBOQ_ExampleProject#\" + cells[\"Pos\"].value.replace(/\\.[^\\.]+$/, \"\"),\n  null\n)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "ex",
+          "language": "prefix"
+        },
+        "valueSource": {
+          "columnName": "Pos",
+          "source": "column"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "ocqa-con",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "BOQItem"
+          }
+        }
+      ]
+    }
+  ]
+}

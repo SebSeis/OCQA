@@ -1,0 +1,720 @@
+{
+  "baseIRI": "https://example.de/ScheduleV1_ExampleProject#",
+  "namespaces": {
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "xml": "http://www.w3.org/XML/1998/namespace",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "ex": "https://example.de/ScheduleV1_ExampleProject#",
+    "dicp": "https://w3id.org/digitalconstruction/0.5/Processes#",
+    "dice": "https://w3id.org/digitalconstruction/0.5/Entities#",
+    "dicv": "https://w3id.org/digitalconstruction/0.5/Variables#"
+  },
+  "subjectMappings": [
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "rdfs",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "label"
+            }
+          },
+          "values": [
+            {
+              "valueSource": {
+                "columnName": "Subaktivität",
+                "source": "column"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dicp",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "isSubActivityOf"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"https://example.de/ScheduleV1_ExampleProject#\" + (\"takt_\" + cells[\"Taktbereich\"].value.toString())",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dicp",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasLocation"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"https://example.de/ScheduleV1_ExampleProject#\" +\ncells[\"Haus\"].value.toString().replace(\" \", \"\") +\n\"_\" +\ncells[\"Etage\"].value.toString()",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dicp",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "occupiesTimeInterval"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"https://example.de/ScheduleV1_ExampleProject#interval_\" + cells[\"ID\"].value",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dice",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "isIdentifiedBy"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"https://example.de/ScheduleV1_ExampleProject#identifier_\" + cells[\"ID\"].value",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dice",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "precededBy"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(\n  isBlank(cells[\"Vorgänger im Takt\"].value),\n  null,\n  \"https://example.de/ScheduleV1_ExampleProject#\" + cells[\"Vorgänger im Takt\"].value\n)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dice",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "precededBy"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(\n  isBlank(cells[\"Vorgänger gleiche Aktivität im vorherigen Takt\"].value),\n  null,\n  \"https://example.de/ScheduleV1_ExampleProject#\" + cells[\"Vorgänger gleiche Aktivität im vorherigen Takt\"].value\n)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "\"https://example.de/ScheduleV1_ExampleProject#\" + cells[\"ID\"].value",
+          "language": "grel"
+        },
+        "valueSource": {
+          "source": "row_index"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "dicp",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "Activity"
+          }
+        }
+      ]
+    },
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "rdfs",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "label"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"Takt \" + cells[\"Taktbereich\"].value + \" | \" + cells[\"Bereich\"].value + \" | \" + cells[\"Haus\"].value + \" | \" + cells[\"Etage\"].value",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dicp",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasLocation"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"https://example.de/ScheduleV1_ExampleProject#\" +\ncells[\"Haus\"].value.toString().replace(\" \", \"\") +\n\"_\" +\ncells[\"Etage\"].value.toString()",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "\"https://example.de/ScheduleV1_ExampleProject#\" + (\"takt_\" + cells[\"Taktbereich\"].value.toString())",
+          "language": "grel"
+        },
+        "valueSource": {
+          "source": "row_index"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "dicp",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "Activity"
+          }
+        }
+      ]
+    },
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "rdfs",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "label"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "cells[\"Bereich\"].value + \" | \" + cells[\"Haus\"].value + \" | \" + cells[\"Etage\"].value + \" | Takt \" + cells[\"Taktbereich\"].value",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "\"https://example.de/ScheduleV1_ExampleProject#\" +\ncells[\"Haus\"].value.toString().replace(\" \", \"\") +\n\"_\" +\ncells[\"Etage\"].value.toString()",
+          "language": "grel"
+        },
+        "valueSource": {
+          "source": "row_index"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "dice",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "Location"
+          }
+        }
+      ]
+    },
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "rdfs",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "label"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "cells[\"ID\"].value.toString()",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "string"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dice",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "identifies"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"https://example.de/ScheduleV1_ExampleProject#activity_\" + cells[\"ID\"].value",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "\"https://example.de/ScheduleV1_ExampleProject#identifier_\" + cells[\"ID\"].value",
+          "language": "grel"
+        },
+        "valueSource": {
+          "source": "row_index"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "dice",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "Identifier"
+          }
+        }
+      ]
+    },
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "dice",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasStart"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(isBlank(cells[\"Start\"].value), null, \"https://example.de/ScheduleV1_ExampleProject#instant_start_\" + cells[\"ID\"].value)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "dice",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasEnd"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(isBlank(cells[\"Ende\"].value), null, \"https://example.de/ScheduleV1_ExampleProject#instant_end_\" + cells[\"ID\"].value)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "propertyMappings": [],
+                "type": "iri",
+                "typeMappings": []
+              }
+            }
+          ]
+        },
+        {
+          "property": {
+            "transformation": {
+              "expression": "rdfs",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "label"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "\"https://example.de/ScheduleV1_ExampleProject#interval_\" + cells[\"ID\"].value",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "\"https://example.de/ScheduleV1_ExampleProject#interval_\" + cells[\"ID\"].value",
+          "language": "grel"
+        },
+        "valueSource": {
+          "source": "row_index"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "dice",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "TimeInterval"
+          }
+        }
+      ]
+    },
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "dicv",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasValue"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(\n  isBlank(cells[\"Start\"].value),\n  null,\n  with(\n    cells[\"Start\"].value.toString().trim(),\n    v,\n    v.split(\".\")[2] + \"-\" + v.split(\".\")[1] + \"-\" + v.split(\".\")[0]\n  )\n)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "date"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "if(isBlank(cells[\"Start\"].value), null, \"https://example.de/ScheduleV1_ExampleProject#instant_start_\" + cells[\"ID\"].value)",
+          "language": "grel"
+        },
+        "valueSource": {
+          "source": "row_index"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "dice",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "TimeInstant"
+          }
+        }
+      ]
+    },
+    {
+      "propertyMappings": [
+        {
+          "property": {
+            "transformation": {
+              "expression": "dicv",
+              "language": "prefix"
+            },
+            "valueSource": {
+              "source": "constant",
+              "constant": "hasValue"
+            }
+          },
+          "values": [
+            {
+              "transformation": {
+                "expression": "if(\n  isBlank(cells[\"Ende\"].value),\n  null,\n  with(\n    cells[\"Ende\"].value.toString().trim(),\n    v,\n    v.split(\".\")[2] + \"-\" + v.split(\".\")[1] + \"-\" + v.split(\".\")[0]\n  )\n)",
+                "language": "grel"
+              },
+              "valueSource": {
+                "source": "row_index"
+              },
+              "valueType": {
+                "type": "datatype_literal",
+                "datatype": {
+                  "transformation": {
+                    "expression": "xsd",
+                    "language": "prefix"
+                  },
+                  "valueSource": {
+                    "source": "constant",
+                    "constant": "date"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "subject": {
+        "transformation": {
+          "expression": "if(isBlank(cells[\"Ende\"].value), null, \"https://example.de/ScheduleV1_ExampleProject#instant_end_\" + cells[\"ID\"].value)",
+          "language": "grel"
+        },
+        "valueSource": {
+          "source": "row_index"
+        }
+      },
+      "typeMappings": [
+        {
+          "transformation": {
+            "expression": "dice",
+            "language": "prefix"
+          },
+          "valueSource": {
+            "source": "constant",
+            "constant": "TimeInstant"
+          }
+        }
+      ]
+    }
+  ]
+}
